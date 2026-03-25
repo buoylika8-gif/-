@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<!--
+    Licensed to the Apache Software Foundation (ASF) under one
+    or more contributor license agreements.  See the NOTICE file
+    distributed with this work for additional information
+    regarding copyright ownership.  The ASF licenses this file
+    to you under the Apache License, Version 2.0 (the
+    "License"); you may not use this file except in compliance
+    with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+     KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+-->
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart POS - Kids Clothing</title>
+    <style>
+        /* --- ស្ទីលអេក្រង់ធម្មតា --- */
+        body { font-family: 'Khmer OS Battambang', sans-serif; background-color: #f0f2f5; padding: 10px; display: flex; flex-direction: column; align-items: center; margin: 0; }
+        .app-card { background: white; width: 100%; max-width: 500px; border-radius: 15px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 20px; box-sizing: border-box; }
+        
+        #login-screen { text-align: center; margin-top: 50px; }
+        #login-screen h2 { color: #5352ed; }
+        
+        #main-app { display: none; width: 100%; max-width: 500px; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: #5352ed; color: white; padding: 15px 20px; border-radius: 15px; margin-bottom: 15px; }
+        .header-logo-name { display: flex; align-items: center; gap: 10px; }
+        .header-logo-name img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: white; border: 2px solid white; display: none; }
+        .header h3 { margin: 0; font-size: 16px; }
+        .btn-logout { background: #ff4757; color: white; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+
+        .tabs { display: flex; width: 100%; margin-bottom: 10px; flex-wrap: wrap; }
+        .tab { flex: 1; padding: 10px; text-align: center; background: #ddd; cursor: pointer; font-weight: bold; border-radius: 10px 10px 0 0; border-right: 1px solid #ccc; font-size: 13px; min-width: 20%; }
+        .tab:last-child { border-right: none; }
+        .tab.active { background: white; color: #5352ed; border-bottom: 3px solid #5352ed; }
+        .content { display: none; }
+        .content.active { display: block; }
+
+        label { font-weight: bold; display: block; margin-top: 10px; font-size: 14px; color: #333; }
+        input, select { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; font-family: inherit; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        
+        .btn { width: 100%; padding: 12px; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; margin-top: 10px; cursor: pointer; }
+        .btn-primary { background-color: #5352ed; }
+        .btn-add { background-color: #2ed573; }
+        .btn-stock { background-color: #1e90ff; }
+        .btn-warning { background-color: #ffa502; color: white; }
+        .btn-danger { background-color: #ff4757; }
+        .btn-small { padding: 5px 10px; font-size: 12px; margin-top: 0; }
+
+        .summary-box { display: flex; justify-content: space-between; background: #f1f2f6; padding: 15px; border-radius: 10px; margin-top: 15px; border-left: 5px solid #5352ed; }
+        .summary-box div { text-align: center; }
+        .summary-box h4 { margin: 0; color: #5352ed; font-size: 20px; }
+
+        /* តារាង */
+        .table-responsive { overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; background: white; }
+        th { background-color: #5352ed; color: white; padding: 8px; white-space: nowrap; }
+        td { border-bottom: 1px solid #eee; padding: 8px; text-align: center; vertical-align: middle; }
+        .img-preview { width: 40px; height: 40px; object-fit: cover; border-radius: 5px; border: 1px solid #ddd; }
+        .low-stock { color: #ff4757; font-weight: bold; }
+        .item-desc { text-align: left; line-height: 1.4; }
+        .item-code { color: #1e90ff; font-weight: bold; font-size: 11px; }
+        hr { border: 0; border-top: 1px dashed #ccc; margin: 20px 0; }
+
+        /* --- Modal គិតលុយ (Payment Form) --- */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-content { background: white; width: 90%; max-width: 400px; padding: 20px; border-radius: 15px; box-sizing: border-box; }
+        .modal-content h3 { margin-top: 0; text-align: center; color: #5352ed; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .payment-total { text-align: center; font-size: 24px; font-weight: bold; color: #ff4757; margin: 10px 0; }
+        .payment-total-khr { text-align: center; font-size: 18px; font-weight: bold; color: #333; margin-bottom: 15px; }
+        .change-box { background: #f1f2f6; padding: 10px; border-radius: 8px; margin-top: 15px; text-align: center; border: 1px solid #ddd; }
+        .change-box p { margin: 5px 0; font-size: 16px; font-weight: bold; }
+        .change-amount { color: #2ed573; font-size: 20px; }
+        .error-text { color: #ff4757; font-size: 14px; text-align: center; display: none; margin-top: 10px; }
+
+        /* --- ស្ទីលសម្រាប់ Print វិក្កយបត្រ A4 --- */
+        #print-invoice-a4 { display: none; }
+        @media print {
+            @page { margin: 0; size: A4 portrait; }
+            body { background: white; margin: 0; padding: 0; -webkit-print-color-adjust: exact; }
+            #login-screen, #main-app, .modal-overlay { display: none !important; }
+            
+            #print-invoice-a4 { display: flex !important; flex-direction: column; width: 210mm; height: 296mm; color: black; font-family: 'Khmer OS Battambang', sans-serif; box-sizing: border-box; }
+            .invoice-copy { height: 50%; padding: 10mm 15mm; box-sizing: border-box; border-bottom: 1px dashed #666; display: flex; flex-direction: column; }
+            .invoice-copy:last-child { border-bottom: none; }
+            .inv-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
+            .inv-brand { text-align: left; display: flex; flex-direction: column; align-items: flex-start; }
+            .inv-brand img { width: 45px; height: 45px; object-fit: cover; border-radius: 5px; margin-bottom: 5px; border: 1px solid #ddd; }
+            .inv-brand h2 { margin: 0; font-size: 16px; font-weight: bold; }
+            .inv-brand p { margin: 2px 0 0 0; font-size: 11px; color: #333; }
+            .inv-info { text-align: right; font-size: 12px; line-height: 1.5; }
+            .inv-info strong { display: block; font-size: 16px; margin-bottom: 2px; }
+            .inv-body { flex: 1; }
+            .print-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            .print-table th { background-color: #f0f0f0 !important; border: 1px solid #000; padding: 4px 6px; text-align: left; color: black !important; font-weight: bold; }
+            .print-table td { border: 1px solid #000; padding: 4px 6px; }
+            .text-right { text-align: right !important; }
+            .text-center { text-align: center !important; }
+            .inv-total { width: 100%; display: flex; justify-content: flex-end; margin-top: 5px; }
+            .inv-total table { width: 280px; border-collapse: collapse; font-size: 13px; }
+            .inv-total th, .inv-total td { padding: 4px 8px; border: none; }
+            .inv-total .grand-total { font-weight: bold; font-size: 16px; border-top: 2px solid #000; }
+            .inv-total .khr-total { font-weight: bold; font-size: 14px; }
+            .inv-footer { display: flex; justify-content: space-between; font-size: 12px; margin-top: auto; padding-top: 10px; }
+            .signature-box { text-align: center; }
+            .signature-line { width: 120px; border-top: 1px dashed #000; margin-top: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen" class="app-card">
+        <h2>🔐 ចូលប្រព័ន្ធគ្រង់គ្រង</h2>
+        <input type="text" id="loginUsername" placeholder="ឈ្មោះអ្នកប្រើ (Username)">
+        <input type="password" id="loginPassword" placeholder="លេខសម្ងាត់ (Password)">
+        <button class="btn btn-primary" onclick="handleLogin()">ចូល (Login)</button>
+    </div>
+
+    <div id="main-app">
+        <div class="header">
+            <div class="header-logo-name">
+                <img id="uiShopLogo" src="" alt="Logo">
+                <h3 id="uiShopName">Smart POS</h3>
+            </div>
+            <div>
+                <span id="userGreeting" style="font-size: 12px; margin-right: 10px;">User</span>
+                <button class="btn-logout" onclick="handleLogout()">ចេញ</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('sales-tab')">🛒 លក់ចេញ</div>
+            <div class="tab" onclick="showTab('stock-tab')">📦 ស្តុក</div>
+            <div class="tab admin-only" onclick="showTab('report-tab')">📊 របាយការណ៍</div>
+            <div class="tab admin-only" onclick="showTab('settings-tab')">⚙️ កំណត់</div>
+        </div>
+
+        <div id="sales-tab" class="content active app-card">
+            <h2>💰 ចុះបញ្ជីលក់ (វិក្កយបត្រថ្មី)</h2>
+            <label>ស្វែងរក (លេខកូដ ឬ ម៉ូដ):</label>
+            <input type="text" id="saleItemInput" list="saleItemOptions" placeholder="វាយឈ្មោះម៉ូដ ឬកូដ..." oninput="updateSalePreview()">
+            <datalist id="saleItemOptions"></datalist>
+
+            <div id="saleImgPreviewContainer" style="text-align:center; margin-top:10px;"></div>
+            
+            <label>ចំនួនលក់:</label>
+            <input type="number" id="saleQty" value="1" min="1" inputmode="numeric">
+            <button class="btn btn-add" onclick="addToOrder()">➕ បន្ថែមចូលវិក្កយបត្រ</button>
+            
+            <hr>
+            <h3 style="color: #5352ed;">🛒 ទំនិញកំពុងកុម្ម៉ង់</h3>
+            <div class="table-responsive">
+                <table id="currentOrderTable">
+                    <thead><tr><th>ម៉ូដ</th><th>ចំនួន</th><th>សរុប</th><th>លុប</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div style="text-align: right; margin-top: 10px; font-weight: bold; font-size: 18px;">
+                សរុប ($): <span id="currentOrderTotal" style="color: #ff4757;">$0.00</span><br>
+                សរុប (៛): <span id="currentOrderTotalKHR" style="color: #333; font-size: 16px;">0៛</span>
+            </div>
+            <button class="btn btn-warning" onclick="openCheckoutModal()" style="margin-top: 15px; font-size: 18px;">💵 គិតលុយ និងព្រីនវិក្កយបត្រ</button>
+        </div>
+
+        <div id="stock-tab" class="content app-card">
+            <h2>📥 បញ្ចូលស្តុកថ្មី</h2>
+            <label>លេខកូដទំនិញ (Code):</label>
+            <input type="text" id="stockCode" placeholder="ឧ. K001">
+            <label>ម៉ូដខោអាវ (Style/Name):</label>
+            <input type="text" id="stockName" placeholder="ឧ. ឈុតខ្លាឃ្មុំ">
+            <label>ទំហំ (Size):</label>
+            <select id="stockSize">
+                <option value="75cm">75cm</option><option value="80cm">80cm</option><option value="90cm">90cm</option>
+                <option value="100cm">100cm</option><option value="110cm">110cm</option><option value="120cm">120cm</option>
+                <option value="130cm">130cm</option><option value="140cm">140cm</option>
+            </select>
+            <label>រូបថតទំនិញ:</label>
+            <input type="file" id="stockImg" accept="image/*">
+            <label>ចំនួនបញ្ចូល:</label>
+            <input type="number" id="stockQty" placeholder="វាយបញ្ចូលចំនួនស្តុក" min="1" inputmode="numeric">
+            <label>តម្លៃលក់ ($):</label>
+            <input type="number" id="stockPrice" placeholder="ឧទាហរណ៍: 5.50" min="0" step="0.01" inputmode="decimal">
+            <button class="btn btn-stock" onclick="addStock()">➕ បញ្ចូលក្នុងស្តុក</button>
+            
+            <hr>
+            <h3>📊 ស្តុកបច្ចុប្បន្ន</h3>
+            <div class="table-responsive">
+                <table id="inventoryTable">
+                    <thead><tr><th>កូដ & ម៉ូដ</th><th>សល់</th><th>តម្លៃ</th><th>សកម្មភាព</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="report-tab" class="content app-card admin-only">
+            <h2>📊 របាយការណ៍លក់</h2>
+            <label>ចាប់ពីថ្ងៃទី:</label>
+            <input type="date" id="reportDateFrom">
+            <label>ដល់ថ្ងៃទី:</label>
+            <input type="date" id="reportDateTo">
+            <button class="btn btn-primary" onclick="generateReport()">🔍 មើលរបាយការណ៍</button>
+
+            <div class="summary-box">
+                <div><span>អីវ៉ាន់លក់បាន</span><br><h4 id="repTotalItems">0</h4></div>
+                <div><span>ចំណូលសរុប</span><br><h4 id="repTotalRevenue">$0.00</h4></div>
+            </div>
+            
+            <div class="table-responsive">
+                <table id="reportDataTable">
+                    <thead><tr><th>កាលបរិច្ឆេទ</th><th>កូដ/ម៉ូដ</th><th>Size</th><th>ចំនួន</th><th>សរុប</th><th>សកម្មភាព</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="settings-tab" class="content app-card admin-only">
+            <h2>⚙️ ការកំណត់ហាង</h2>
+            <label>ឈ្មោះហាង:</label>
+            <input type="text" id="settingShopName" placeholder="ឈ្មោះហាងរបស់អ្នក">
+            <label>លេខទូរស័ព្ទហាង:</label>
+            <input type="text" id="settingShopPhone" placeholder="ឧ. 012 345 678">
+            <label>អត្រាប្តូរប្រាក់ (1$ = ? រៀល):</label>
+            <input type="number" id="settingExchangeRate" placeholder="ឧ. 4100" inputmode="numeric">
+            <label>Logo ហាង (រូបភាព):</label>
+            <input type="file" id="settingShopLogo" accept="image/*">
+            <button class="btn btn-primary" onclick="saveShopInfo()">រក្សាទុកព័ត៌មានហាង</button>
+            <hr>
+            <h3>បង្កើតគណនីបុគ្គលិក</h3>
+            <input type="text" id="newUsername" placeholder="ឈ្មោះអ្នកប្រើថ្មី">
+            <input type="password" id="newPassword" placeholder="លេខសម្ងាត់ថ្មី">
+            <select id="newRole"><option value="seller">អ្នកលក់ (Seller)</option><option value="admin">ថៅកែ (Admin)</option></select>
+            <button class="btn btn-add" onclick="createUser()">បនែ្ថមគណនី</button>
+            <hr>
+            <h3>លុបទិន្នន័យ (Danger Zone)</h3>
+            <button class="btn btn-danger" onclick="clearAllData()">🗑️ លុបទិន្នន័យស្តុក និងការលក់ទាំងអស់</button>
+        </div>
+    </div>
+
+    <div id="checkoutModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>💵 គិតលុយ (Checkout)</h3>
+            <div class="payment-total" id="modalTotalUSD">$0.00</div>
+            <div class="payment-total-khr" id="modalTotalKHR">0 ៛</div>
+            
+            <label>ប្រាក់ទទួលពីភ្ញៀវ ជាដុល្លារ ($):</label>
+            <input type="number" id="payUSD" placeholder="0" inputmode="decimal" oninput="calculateChange()">
+            
+            <label>ប្រាក់ទទួលពីភ្ញៀវ ជារៀល (៛):</label>
+            <input type="number" id="payKHR" placeholder="0" inputmode="numeric" oninput="calculateChange()">
+            
+            <p id="paymentError" class="error-text">លុយទទួលមិនទាន់គ្រប់ចំនួនទេ!</p>
+            
+            <div class="change-box">
+                <p>លុយអាប់ ($): <span class="change-amount" id="changeUSD">$0.00</span></p>
+                <p>លុយអាប់ (៛): <span class="change-amount" id="changeKHR">0 ៛</span></p>
+            </div>
+            
+            <button class="btn btn-add" id="btnConfirmPayment" onclick="processPaymentAndPrint()" disabled style="background-color: gray;">✅ ទូទាត់ និងព្រីនវិក្កយបត្រ</button>
+            <button class="btn btn-danger" onclick="closeCheckoutModal()">❌ បោះបង់</button>
+        </div>
+    </div>
+
+    <div id="print-invoice-a4"></div>
+
+    <script>
+        let currentOrderItems = [];
+        let currentOrderGrandTotal = 0;
+        let shopExchangeRate = 4000; // លំនាំដើម
+
+        function initApp() {
+            let users = JSON.parse(localStorage.getItem("appUsers"));
+            if (!users) {
+                users = [{ username: "admin", password: "123456", role: "admin" }];
+                localStorage.setItem("appUsers", JSON.stringify(users));
+            }
+
+            document.getElementById("reportDateFrom").valueAsDate = new Date();
+            document.getElementById("reportDateTo").valueAsDate = new Date();
+
+            applyShopSettings();
+
+            let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+            if (currentUser) {
+                showMainApp(currentUser);
+            } else {
+                document.getElementById("login-screen").style.display = "block";
+                document.getElementById("main-app").style.display = "none";
+            }
+        }
+
+        // --- ការកំណត់ហាង និង អត្រាប្តូរប្រាក់ ---
+        function saveShopInfo() {
+            let name = document.getElementById("settingShopName").value.trim();
+            let phone = document.getElementById("settingShopPhone").value.trim();
+            let rate = document.getElementById("settingExchangeRate").value.trim();
+            let logoFile = document.getElementById("settingShopLogo").files[0];
+            let settings = JSON.parse(localStorage.getItem("shopSettings")) || {};
+
+            if(name) settings.name = name;
+            if(phone) settings.phone = phone;
+            if(rate) settings.exchangeRate = parseInt(rate);
+
+            if (logoFile) {
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    settings.logo = e.target.result;
+                    localStorage.setItem("shopSettings", JSON.stringify(settings));
+                    applyShopSettings();
+                    alert("រក្សាទុកព័ត៌មានហាងជោគជ័យ!");
+                };
+                reader.readAsDataURL(logoFile);
+            } else {
+                localStorage.setItem("shopSettings", JSON.stringify(settings));
+                applyShopSettings();
+                alert("រក្សាទុកព័ត៌មានហាងជោគជ័យ!");
+            }
+        }
+
+        function applyShopSettings() {
+            let settings = JSON.parse(localStorage.getItem("shopSettings")) || { name: "Smart POS", phone: "", exchangeRate: 4000, logo: "" };
+            shopExchangeRate = settings.exchangeRate || 4000;
+            
+            document.getElementById("uiShopName").innerText = settings.name;
+            document.getElementById("settingShopName").value = settings.name;
+            document.getElementById("settingShopPhone").value = settings.phone || "";
+            document.getElementById("settingExchangeRate").value = shopExchangeRate;
+            
+            if(settings.logo) {
+                document.getElementById("uiShopLogo").src = settings.logo;
+                document.getElementById("uiShopLogo").style.display = "block";
+            }
+            renderCurrentOrder(); // ធ្វើបច្ចុប្បន្នភាពលុយរៀលពេលប្តូរ Rate
+        }
+
+        function handleLogin() {
+            let userIn = document.getElementById("loginUsername").value.trim();
+            let passIn = document.getElementById("loginPassword").value.trim();
+            let users = JSON.parse(localStorage.getItem("appUsers")) || [];
+            let foundUser = users.find(u => u.username === userIn && u.password === passIn);
+            if (foundUser) {
+                localStorage.setItem("currentUser", JSON.stringify(foundUser));
+                document.getElementById("loginUsername").value = "";
+                document.getElementById("loginPassword").value = "";
+                showMainApp(foundUser);
+            } else { alert("ឈ្មោះ ឬលេខសម្ងាត់មិនត្រឹមត្រូវ!"); }
+        }
+
+        function handleLogout() { localStorage.removeItem("currentUser"); window.location.reload(); }
+
+        function showMainApp(user) {
+            document.getElementById("login-screen").style.display = "none";
+            document.getElementById("main-app").style.display = "block";
+            let roleName = user.role === 'admin' ? "(ថៅកែ)" : "(អ្នកលក់)";
+            document.getElementById("userGreeting").innerText = `${user.username}`;
+            let adminElements = document.querySelectorAll('.admin-only');
+            if (user.role === "seller") {
+                adminElements.forEach(el => el.style.display = 'none');
+                showTab('sales-tab'); 
+            } else {
+                adminElements.forEach(el => el.style.display = ''); 
+            }
+            refreshUI();
+            generateReport(); 
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function addStock() { /* កូដដដែល... */ 
+            let code = document.getElementById("stockCode").value.trim();
+            let name = document.getElementById("stockName").value.trim();
+            let size = document.getElementById("stockSize").value;
+            let qtyInput = document.getElementById("stockQty").value.trim();
+            let priceInput = document.getElementById("stockPrice").value.trim();
+            if (!code || !name || qtyInput === "" || priceInput === "") return alert("បំពេញឱ្យគ្រប់!");
+            let qty = parseInt(qtyInput), price = parseFloat(priceInput);
+            let imgInput = document.getElementById("stockImg");
+            let reader = new FileReader();
+            reader.onload = function(e) { saveStockData(code, name, size, qty, price, e.target.result); };
+            if (imgInput.files[0]) reader.readAsDataURL(imgInput.files[0]);
+            else saveStockData(code, name, size, qty, price, "https://via.placeholder.com/50");
+        }
+
+        function saveStockData(code, name, size, qty, price, imgData) {
+            let inventory = JSON.parse(localStorage.getItem("inventory")) || [];
+            let itemIndex = inventory.findIndex(i => i.code === code && i.size === size);
+            if (itemIndex > -1) {
+                inventory[itemIndex].qty += qty;
+                if(imgData !== "https://via.placeholder.com/50") inventory[itemIndex].img = imgData;
+                inventory[itemIndex].price = price; inventory[itemIndex].name = name; 
+            } else {
+                let id = code + "_" + size + "_" + Date.now(); 
+                inventory.push({ id: id, code: code, name: name, size: size, qty: qty, price: price, img: imgData });
+            }
+            localStorage.setItem("inventory", JSON.stringify(inventory));
+            refreshUI(); alert("បញ្ចូលស្តុកជោគជ័យ!");
+            document.getElementById("stockCode").value = ""; document.getElementById("stockName").value = "";
+            document.getElementById("stockQty").value = ""; document.getElementById("stockPrice").value = "";
+        }
+
+        function deleteStock(itemId) {
+            if(confirm("តើបងពិតជាចង់លុបទំនិញនេះចេញពីស្តុកមែនទេ?")) {
+                let inventory = JSON.parse(localStorage.getItem("inventory")) || [];
+                inventory = inventory.filter(i => i.id !== itemId);
+                localStorage.setItem("inventory", JSON.stringify(inventory));
+                refreshUI();
+            }
+        }
+
+        function getSelectedItemId() {
+            let inputValue = document.getElementById("saleItemInput").value;
+            let options = document.getElementById("saleItemOptions").options;
+            for(let i=0; i<options.length; i++) { if(options[i].value === inputValue) return options[i].getAttribute('data-id'); }
+            return null;
+        }
+
+        function addToOrder() {
+            let itemId = getSelectedItemId();
+            if(!itemId) return alert("សូមស្វែងរកទំនិញឱ្យបានត្រឹមត្រូវសិន!");
+            let qtyInput = document.getElementById("saleQty").value.trim();
+            if(qtyInput === "") return alert("សូមវាយបញ្ចូលចំនួនលក់!");
+            let qtyToAdd = parseInt(qtyInput);
+            let inventory = JSON.parse(localStorage.getItem("inventory")) || [];
+            let item = inventory.find(i => i.id === itemId);
+
+            if(item) {
+                let alreadyInCart = currentOrderItems.find(i => i.id === itemId);
+                let cartQty = alreadyInCart ? alreadyInCart.qty : 0;
+                if(item.qty >= (cartQty + qtyToAdd)) {
+                    if(alreadyInCart) {
+                        alreadyInCart.qty += qtyToAdd;
+                        alreadyInCart.total = alreadyInCart.qty * alreadyInCart.price;
+                    } else {
+                        currentOrderItems.push({
+                            id: item.id, code: item.code, name: item.name, size: item.size,
+                            price: item.price, qty: qtyToAdd, total: qtyToAdd * item.price, img: item.img
+                        });
+                    }
+                    document.getElementById("saleItemInput").value = "";
+                    document.getElementById("saleQty").value = "1";
+                    updateSalePreview();
+                    renderCurrentOrder();
+                } else {
+                    alert(`ស្តុកមិនគ្រាន់ទេ! ក្នុងស្តុកសល់ ${item.qty} (បងដាក់ក្នុងវិក្កយបត្រហើយ ${cartQty})`);
+                }
+            }
+        }
+
+        function removeOrderRow(index) {
+            currentOrderItems.splice(index, 1);
+            renderCurrentOrder();
+        }
+
+        function renderCurrentOrder() {
+            let tbody = document.querySelector("#currentOrderTable tbody");
+            tbody.innerHTML = "";
+            currentOrderGrandTotal = 0;
+            
+            currentOrderItems.forEach((item, index) => {
+                currentOrderGrandTotal += item.total;
+                let tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td class="item-desc"><span class="item-code">[${item.code}]</span><br>${item.name}<br><small>${item.size}</small></td>
+                    <td>${item.qty}</td>
+                    <td>$${item.total.toFixed(2)}</td>
+                    <td><button class="btn btn-danger btn-small" onclick="removeOrderRow(${index})">X</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            let totalKHR = currentOrderGrandTotal * shopExchangeRate;
+            document.getElementById("currentOrderTotal").innerText = "$" + currentOrderGrandTotal.toFixed(2);
+            document.getElementById("currentOrderTotalKHR").innerText = totalKHR.toLocaleString('km-KH') + " ៛";
+        }
+
+        // --- មុខងារគិតលុយ (Checkout Modal) ---
+        function openCheckoutModal() {
+            if(currentOrderItems.length === 0) return alert("មិនទាន់មានទំនិញក្នុងវិក្កយបត្រទេ!");
+            
+            let totalKHR = currentOrderGrandTotal * shopExchangeRate;
+            document.getElementById("modalTotalUSD").innerText = "$" + currentOrderGrandTotal.toFixed(2);
+            document.getElementById("modalTotalKHR").innerText = totalKHR.toLocaleString('km-KH') + " ៛";
+            
+            // Clear inputs
+            document.getElementById("payUSD").value = "";
+            document.getElementById("payKHR").value = "";
+            document.getElementById("changeUSD").innerText = "$0.00";
+            document.getElementById("changeKHR").innerText = "0 ៛";
+            
+            document.getElementById("paymentError").style.display = "block";
+            let btnConfirm = document.getElementById("btnConfirmPayment");
+            btnConfirm.disabled = true;
+            btnConfirm.style.backgroundColor = "gray";
+
+            document.getElementById("checkoutModal").style.display = "flex";
+            calculateChange(); // ហៅម្តងដើម្បីអាប់ដេតស្ថានភាព
+        }
+
+        function closeCheckoutModal() {
+            document.getElementById("checkoutModal").style.display = "none";
+        }
+
+        function calculateChange() {
+            let payUSD = parseFloat(document.getElementById("payUSD").value) || 0;
+            let payKHR = parseFloat(document.getElementById("payKHR").value) || 0;
+            
+            // បំប្លែងលុយទទួលទាំងអស់ទៅជាដុល្លារ
+            let totalReceivedInUSD = payUSD + (payKHR / shopExchangeRate);
+            let changeInUSD = totalReceivedInUSD - currentOrderGrandTotal;
+            let btnConfirm = document.getElementById("btnConfirmPayment");
+            let errText = document.getElementById("paymentError");
+
+            if(changeInUSD < 0) {
+                // លុយមិនទាន់គ្រប់
+                document.getElementById("changeUSD").innerText = "$0.00";
+                document.getElementById("changeKHR").innerText = "0 ៛";
+                errText.style.display = "block";
+                btnConfirm.disabled = true;
+                btnConfirm.style.backgroundColor = "gray";
+            } else {
+                // លុយគ្រប់ គណនាប្រាក់អាប់
+                let changeInKHR = Math.round(changeInUSD * shopExchangeRate); // បង្គត់ចោលក្បៀសលុយរៀល
+                document.getElementById("changeUSD").innerText = "$" + changeInUSD.toFixed(2);
+                document.getElementById("changeKHR").innerText = changeInKHR.toLocaleString('km-KH') + " ៛";
+                
+                errText.style.display = "none";
+                btnConfirm.disabled = false;
+                btnConfirm.style.backgroundColor = "#2ed573";
+            }
+        }
+
+        function processPaymentAndPrint() {
+            let inventory = JSON.parse(localStorage.getItem("inventory")) || [];
+            let salesLog = JSON.parse(localStorage.getItem("salesLog")) || [];
+            let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+            let currentDate = new Date();
+            let invoiceNo = "INV-" + Date.now().toString().slice(-6);
+
+            // កាត់ស្តុក & បញ្ចូលប្រវត្តិ
+            currentOrderItems.forEach(cartItem => {
+                let invIndex = inventory.findIndex(i => i.id === cartItem.id);
+                if(invIndex > -1) { inventory[invIndex].qty -= cartItem.qty; }
+                salesLog.unshift({ 
+                    logId: "LOG_" + Date.now() + "_" + Math.floor(Math.random()*10000), 
+                    invoiceNo: invoiceNo,
+                    itemId: cartItem.id, code: cartItem.code, name: cartItem.name, size: cartItem.size,
+                    qty: cartItem.qty, total: cartItem.total, seller: currentUser.username,
+                    dateStr: currentDate.toLocaleString('km-KH'),
+                    dateISO: currentDate.toISOString().split('T')[0]
+                });
+            });
+
+            localStorage.setItem("inventory", JSON.stringify(inventory));
+            localStorage.setItem("salesLog", JSON.stringify(salesLog));
+
+            // បង្កើត HTML វិក្កយបត្រ
+            generateA4Print(invoiceNo, currentDate.toLocaleString('km-KH'), currentUser.username);
+
+            closeCheckoutModal();
+
+            // Print Action
+            setTimeout(() => {
+                window.print();
+                currentOrderItems = [];
+                renderCurrentOrder();
+                refreshUI();
+                generateReport(); 
+            }, 500); 
+        }
+
+        function generateA4Print(invoiceNo, dateStr, seller) {
+            let settings = JSON.parse(localStorage.getItem("shopSettings")) || { name: "Smart POS", phone: "", logo: "" };
+            
+            let tableRowsHTML = currentOrderItems.map((item, i) => `
+                <tr>
+                    <td class="text-center">${i + 1}</td>
+                    <td>[${item.code}] ${item.name} (${item.size})</td>
+                    <td class="text-center">${item.qty}</td>
+                    <td class="text-right">$${(item.price).toFixed(2)}</td>
+                    <td class="text-right">$${item.total.toFixed(2)}</td>
+                </tr>
+            `).join("");
+
+            let logoHTML = settings.logo ? `<img src="${settings.logo}" style="display: block; width: 45px; height: 45px; object-fit: cover; border-radius: 5px; margin-bottom: 5px; border: 1px solid #ddd;">` : "";
+            let grandTotalKHR = currentOrderGrandTotal * shopExchangeRate;
+
+            let copyHTML = `
+                <div class="invoice-copy">
+                    <div class="inv-header">
+                        <div class="inv-brand">
+                            ${logoHTML}
+                            <h2>${settings.name}</h2>
+                            <p>ទូរស័ព្ទ៖ ${settings.phone || '...'}</p>
+                        </div>
+                        <div class="inv-info">
+                            <strong>វិក្កយបត្រ / INVOICE</strong>
+                            <div style="margin-top: 5px;">លេខ (No): ${invoiceNo}</div>
+                            <div>កាលបរិច្ឆេទ: ${dateStr}</div>
+                            <div>អ្នកលក់: ${seller}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="inv-body">
+                        <table class="print-table">
+                            <thead>
+                                <tr>
+                                    <th class="text-center" width="5%">ល.រ</th>
+                                    <th width="45%">បរិយាយទំនិញ</th>
+                                    <th class="text-center" width="10%">ចំនួន</th>
+                                    <th class="text-right" width="20%">តម្លៃរាយ</th>
+                                    <th class="text-right" width="20%">សរុប</th>
+                                </tr>
+                            </thead>
+                            <tbody>${tableRowsHTML}</tbody>
+                        </table>
+                        <div class="inv-total">
+                            <table>
+                                <tr><td class="text-right">សរុប (Grand Total):</td><td class="text-right grand-total">$${currentOrderGrandTotal.toFixed(2)}</td></tr>
+                                <tr><td class="text-right" style="padding-top:0;">សរុបរៀល (KHR):</td><td class="text-right khr-total" style="padding-top:0;">${grandTotalKHR.toLocaleString('km-KH')} ៛</td></tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="inv-footer">
+                        <div class="signature-box">ហត្ថលេខាអ្នកទិញ<div class="signature-line"></div></div>
+                        <div style="text-align: center; margin-top: 30px; color: #555;">(អត្រាប្តូរប្រាក់: 1$ = ${shopExchangeRate}៛)<br>សូមអរគុណសម្រាប់ការគាំទ្រហាងយើងខ្ញុំ</div>
+                        <div class="signature-box">ហត្ថលេខាអ្នកលក់<div class="signature-line"></div></div>
+                    </div>
+                </div>
+            `;
+            document.getElementById("print-invoice-a4").innerHTML = copyHTML + copyHTML;
+        }
+
+        // --- លុបប្រវត្តិលក់ និងបង្វិលស្តុក ---
+        function deleteSaleLog(uniqueId) {
+            if(confirm("តើបងពិតជាចង់លុបប្រវត្តិលក់នេះ និង បង្វិលទំនិញចូលស្តុកវិញ មែនទេ?")) {
+                let salesLog = JSON.parse(localStorage.getItem("salesLog")) || [];
+                let inventory = JSON.parse(localStorage.getItem("inventory")) || [];
+                
+                let logIndex = salesLog.findIndex(l => l.logId === uniqueId || l.dateISO === uniqueId);
+                if(logIndex > -1) {
+                    let log = salesLog[logIndex];
+                    let invIndex = inventory.findIndex(i => i.id === log.itemId);
+                    if(invIndex > -1) {
+                        inventory[invIndex].qty += log.qty; 
+                    } else {
+                        let newId = (log.code || 'N/A') + "_" + (log.size || 'N/A') + "_" + Date.now();
+                        inventory.push({ 
+                            id: newId, code: log.code || 'N/A', name: log.name || 'N/A', 
+                            size: log.size || 'N/A', qty: log.qty, price: log.qty > 0 ? (log.total/log.qty) : 0, 
+                            img: log.img || "https://via.placeholder.com/50" 
+                        });
+                    }
+                    salesLog.splice(logIndex, 1);
+                    localStorage.setItem("inventory", JSON.stringify(inventory));
+                    localStorage.setItem("salesLog", JSON.stringify(salesLog));
+                    
+                    refreshUI();
+                    generateReport();
+                    alert("បានលុប និងបង្វិលស្តុកចូលវិញជោគជ័យ!");
+                } else { alert("សុំទោស! មិនអាចលុបទិន្នន័យនេះបានទេ (វាអាចជាទិន្នន័យតេស្តចាស់ពេក)។"); }
+            }
+        }
+
+        // --- Utilities ---
+        function refreshUI() {
+            let invTable = document.querySelector("#inventoryTable tbody");
+            let datalist = document.getElementById("saleItemOptions");
+            let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+            let isAdmin = currentUser && currentUser.role === 'admin';
+            
+            invTable.innerHTML = ""; datalist.innerHTML = "";
+
+            let inventory = JSON.parse(localStorage.getItem("inventory")) || [];
+            inventory.forEach((item) => {
+                let row = invTable.insertRow();
+                row.innerHTML = `
+                    <td class="item-desc"><span class="item-code">[${item.code || 'N/A'}]</span><br>${item.name || 'N/A'}<br><small>Size: ${item.size}</small></td>
+                    <td><span class="${item.qty < 5 ? 'low-stock' : ''}">${item.qty}</span></td>
+                    <td>$${item.price}</td>
+                    <td>${isAdmin ? `<button class="btn btn-danger btn-small" onclick="deleteStock('${item.id}')">លុប</button>` : '-'}</td>
+                `;
+                if(item.qty > 0) {
+                    let option = document.createElement("option");
+                    option.value = `[${item.code}] ${item.name} (${item.size}) - សល់ ${item.qty}`;
+                    option.setAttribute('data-id', item.id);
+                    datalist.appendChild(option);
+                }
+            });
+        }
+
+        function updateSalePreview() {
+            let itemId = getSelectedItemId();
+            let preview = document.getElementById("saleImgPreviewContainer");
+            let inventory = JSON.parse(localStorage.getItem("inventory")) || [];
+            if(!itemId) { preview.innerHTML = ""; return; }
+            let item = inventory.find(i => i.id === itemId);
+            if (item) preview.innerHTML = `<b>តម្លៃ: $${item.price}</b>`;
+        }
+
+        function createUser() {
+            let nUser = document.getElementById("newUsername").value.trim();
+            let nPass = document.getElementById("newPassword").value.trim();
+            let nRole = document.getElementById("newRole").value;
+            if(!nUser || !nPass) return alert("សូមបំពេញឈ្មោះ និងលេខសម្ងាត់!");
+            let users = JSON.parse(localStorage.getItem("appUsers")) || [];
+            if(users.find(u => u.username === nUser)) return alert("ឈ្មោះនេះមានគេប្រើហើយ!");
+            users.push({ username: nUser, password: nPass, role: nRole });
+            localStorage.setItem("appUsers", JSON.stringify(users));
+            alert("បង្កើតគណនីជោគជ័យ!");
+            document.getElementById("newUsername").value = "";
+            document.getElementById("newPassword").value = "";
+        }
+
+        function clearAllData() {
+            if(confirm("តើចង់លុបទិន្នន័យស្តុក និងការលក់ទាំងអស់មែនទេ?")) {
+                localStorage.removeItem("inventory"); localStorage.removeItem("salesLog");
+                alert("លុបស្អាត!"); refreshUI(); generateReport();
+            }
+        }
+
+        function generateReport() {
+            let fromDate = document.getElementById("reportDateFrom").value;
+            let toDate = document.getElementById("reportDateTo").value;
+            if(!fromDate || !toDate) return;
+
+            let salesLog = JSON.parse(localStorage.getItem("salesLog")) || [];
+            let filteredLog = salesLog.filter(log => log.dateISO >= fromDate && log.dateISO <= toDate);
+            let totalItems = 0; let totalRev = 0;
+            let tableBody = document.querySelector("#reportDataTable tbody");
+            tableBody.innerHTML = "";
+            
+            let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+            let isAdmin = currentUser && currentUser.role === 'admin';
+
+            filteredLog.forEach(log => {
+                totalItems += log.qty; totalRev += log.total;
+                let row = tableBody.insertRow();
+                row.insertCell(0).innerText = log.dateStr; 
+                row.insertCell(1).innerText = `[${log.code}] ${log.name}`;
+                row.insertCell(2).innerText = log.size;
+                row.insertCell(3).innerText = log.qty;
+                row.insertCell(4).innerText = "$" + log.total.toFixed(2);
+                
+                let safeId = log.logId || log.dateISO;
+                row.insertCell(5).innerHTML = isAdmin ? `<button class="btn btn-danger btn-small" onclick="deleteSaleLog('${safeId}')">លុប</button>` : '-';
+            });
+            document.getElementById("repTotalItems").innerText = totalItems;
+            document.getElementById("repTotalRevenue").innerText = "$" + totalRev.toFixed(2);
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <!--
+        Customize this policy to fit your own app's needs. For more guidance, please refer to the docs:
+            https://cordova.apache.org/docs/en/latest/
+        Some notes:
+            * https://ssl.gstatic.com is required only on Android and is needed for TalkBack to function properly
+            * Disables use of inline scripts in order to mitigate risk of XSS vulnerabilities. To change this:
+                * Enable inline JS: add 'unsafe-inline' to default-src
+        -->
+        <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: https://ssl.gstatic.com 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src *; img-src 'self' data: content:;">
+        <meta name="format-detection" content="telephone=no">
+        <meta name="msapplication-tap-highlight" content="no">
+        <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover">
+        <meta name="color-scheme" content="light dark">
+        <link rel="stylesheet" href="css/style.css">
+        <title>Hello World</title>
+    </head>
+    <body>
+        <div class="app">
+            <h1>Apache Cordova</h1>
+            <div id="deviceready" class="blink">
+                <p class="event listening">Connecting to Device</p>
+                <p class="event received">Device is Ready</p>
+            </div>
+        </div>
+        <script src="cordova.js"></script>
+        <script src="js/index.js"></script>
+    </body>
+</html>
